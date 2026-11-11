@@ -1,0 +1,3 @@
+cd C:\Users\vedga\OneDrive\Dokumente\UoWCSUG\UG1\CS118_Programming_for_CS\Coursework 2
+javac -classpath maze-environment.jar Explorer.java
+java -jar maze-environment.jar | java count
