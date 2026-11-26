@@ -22,44 +22,38 @@ public class Explorer {
             }
         }
         System.out.println("The robot is trapped at a dead end.");
-        return IRobot.AHEAD;
+        return directions[((int) (Math.random() * (5)))-1]; 
     }
 
     public int corridor(IRobot robot) {
-        if (robot.look(IRobot.AHEAD) != IRobot.WALL) {
-            return IRobot.AHEAD;
+        for (int i = 0; i < 4; i++) {
+            if (robot.look(directions[i]) != IRobot.WALL) {
+                return directions[i];
+            }
         }
-        else if (robot.look(IRobot.LEFT) != IRobot.WALL) {
-            return IRobot.LEFT;
-        }
-        else if (robot.look(IRobot.RIGHT) != IRobot.WALL) {
-            return IRobot.RIGHT;
-        }
-        else {
-            System.out.println("The robot is trapped in a corridor.");
-            return IRobot.AHEAD;
-        }
+        return IRobot.BEHIND;
     }
 
     public int junction(IRobot robot) {
-        int junctionExits = 0;
+        int junctionExits = -1;
 
         for (int i = 0; i < 4; i++) {
             if (robot.look(directions[i]) == IRobot.PASSAGE) {
-                exits[junctionExits] = directions[i];
                 junctionExits++;
+                exits[junctionExits] = directions[i];
             }
         }
-        if (junctionExits != 0) {
-            return exits[(int) (Math.random() * (junctionExits + 1))]; // Return a random exit for now
+        if (junctionExits != -1) {
+            return exits[((int) (Math.random() * (junctionExits+1)))]; 
         }
         for (int i = 0; i < 4; i++) {
             if (robot.look(directions[i]) != IRobot.WALL) {
-                exits[i] = directions[i];
+                junctionExits++;
+                exits[junctionExits] = directions[i];
             }
         }
         
-        return exits[(int) (Math.random() * (junctionExits + 1))];
+        return exits[((int) (Math.random() * (junctionExits+1)))];
     }
 
     // public int crossroads(IRobot robot) {
