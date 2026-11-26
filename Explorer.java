@@ -1,141 +1,102 @@
-/*
-
-CS118/Coursework1/Broken.java
-
-Ved Gandhe u5771782
-
-Preamble:
-
-*/
-
-
 import uk.ac.warwick.dcs.maze.logic.IRobot;
 
 public class Explorer {
+    int directions[] = {IRobot.LEFT, IRobot.AHEAD, IRobot.RIGHT, IRobot.BEHIND};
+    int exits[] = new int[4];
 
-     public void reset() {
-          ControlTest.printResults();
-     }
+    public int nonwallExits(IRobot robot) {
+        int count = 0;
+        for (int i = 0; i < 4; i++) {
+            if (robot.look(directions[i]) != IRobot.WALL) {
+                count++;
+            }
+        }
+        return count;
+    }
 
-     private byte isTargetEast(IRobot robot) {
-          byte result;
-          int RobotX = robot.getLocation().x;
-          int TargetX = robot.getTargetLocation().x;
+    public int deadEnd(IRobot robot) {
 
-          if (RobotX == TargetX)
-               result = 0;
-          else if (RobotX < TargetX)
-               result = 1;
-          else
-               result = -1;
-          return result;
-     }
+        for (int i = 0; i < 4; i++) {
+            if (robot.look(directions[i]) != IRobot.WALL) {
+                return directions[i];
+            }
+        }
+        System.out.println("The robot is trapped at a dead end.");
+        return IRobot.AHEAD;
+    }
 
-     private byte isTargetNorth(IRobot robot) {
-          byte result;
-          int RobotY = robot.getLocation().y;
-          int TargetY = robot.getTargetLocation().y;
+    public int corridor(IRobot robot) {
+        if (robot.look(IRobot.AHEAD) != IRobot.WALL) {
+            return IRobot.AHEAD;
+        }
+        else if (robot.look(IRobot.LEFT) != IRobot.WALL) {
+            return IRobot.LEFT;
+        }
+        else if (robot.look(IRobot.RIGHT) != IRobot.WALL) {
+            return IRobot.RIGHT;
+        }
+        else {
+            System.out.println("The robot is trapped in a corridor.");
+            return IRobot.AHEAD;
+        }
+    }
 
-          if (RobotY == TargetY)
-               result = 0;
-          else if (RobotY > TargetY)
-               result = 1;
-          else
-               result = -1;
-          return result;
-     }
-     
-     private int headingController(IRobot robot) {
-          int heading;
-          int direction = IRobot.AHEAD; // Defaults direction as AHEAD
-          int options[] = new int[4];
-          int i = 0;
+    public int junction(IRobot robot) {
+        int junctionExits = 0;
 
-          switch (isTargetEast(robot)) {
-			case 1:
-                    robot.setHeading(IRobot.EAST);
-                    if (robot.look(IRobot.AHEAD) != IRobot.WALL)
-     				options[i++] = IRobot.EAST;
-                    break;
-               case -1:
-                    robot.setHeading(IRobot.WEST);
-                    if (robot.look(IRobot.AHEAD) != IRobot.WALL)
-                         options[i++] = IRobot.WEST;
-                    break;
-               case 0:
-                    robot.setHeading(IRobot.EAST);
-                    if (robot.look(IRobot.AHEAD) != IRobot.WALL)
-     				options[i++] = IRobot.EAST;
-                    robot.setHeading(IRobot.WEST);
-                    if (robot.look(IRobot.AHEAD) != IRobot.WALL)
-                         options[i++] = IRobot.WEST;
-                    break;
-          }
+        for (int i = 0; i < 4; i++) {
+            if (robot.look(directions[i]) == IRobot.PASSAGE) {
+                exits[junctionExits] = directions[i];
+                junctionExits++;
+            }
+        }
+        if (junctionExits != 0) {
+            return exits[(int) (Math.random() * (junctionExits + 1))]; // Return a random exit for now
+        }
+        for (int i = 0; i < 4; i++) {
+            if (robot.look(directions[i]) != IRobot.WALL) {
+                exits[i] = directions[i];
+            }
+        }
+        
+        return exits[(int) (Math.random() * (junctionExits + 1))];
+    }
 
-          switch (isTargetNorth(robot)) {
-               case 1:
-                    robot.setHeading(IRobot.NORTH);
-                    if (robot.look(IRobot.AHEAD) != IRobot.WALL)
-                    options[i++] = IRobot.NORTH;
-                    break;
-               case -1:
-                    robot.setHeading(IRobot.SOUTH);
-                    if (robot.look(IRobot.AHEAD) != IRobot.WALL)
-                         options[i++] = IRobot.SOUTH;
-                    break;
-               case 0:
-                    robot.setHeading(IRobot.NORTH);
-                    if (robot.look(IRobot.AHEAD) != IRobot.WALL)
-                         options[i++] = IRobot.NORTH;
-                    robot.setHeading(IRobot.SOUTH);
-                    if (robot.look(IRobot.AHEAD) != IRobot.WALL)
-                         options[i++] = IRobot.SOUTH;
-                    break;
-          }
-          
-          switch (i) {
-               case 0:
-                    do {
-                         int randno = (int) Math.round(Math.random()*3);
-                         if (randno == 0)
-                              direction = IRobot.LEFT;
-                         else if (randno == 1)
-                              direction = IRobot.RIGHT;
-                         else if (randno == 2)
-                              direction = IRobot.BEHIND;
-                         else
-                              direction = IRobot.AHEAD;
-                    } while (robot.look(direction)==IRobot.WALL);
-                    robot.face(direction);
-                    return robot.getHeading();
-               case 1:
-                    return options[0];
-               default:
-                    int randno = (int) Math.round(Math.random() * (i - 1));
-                    return options[randno];
-          }
-     }
-     public void controlRobot(IRobot robot) {
+    // public int crossroads(IRobot robot) {
+    //     return 0;
+    // }
 
-          int heading = headingController(robot);
-          ControlTest.test(heading, robot);
-          robot.setHeading(heading);
+    public void controlRobot(IRobot robot) {
 
-          
+        int exits = nonwallExits(robot);
+        int direction;
 
-		int walls = 0; // Find how many walls are around the robot
-		if (robot.look(IRobot.LEFT) == IRobot.WALL)
-			walls++;
-		if (robot.look(IRobot.RIGHT) == IRobot.WALL)
-			walls++;
-		if (robot.look(IRobot.BEHIND) == IRobot.WALL)
-			walls++;
-		if (robot.look(IRobot.AHEAD) == IRobot.WALL)
-			walls++;
+        switch(exits) {
+            case 1: 
+                direction = deadEnd(robot);
+                System.out.println("At a Dead end");
+                break;
+            case 2:
+                direction = corridor(robot);
+                System.out.println("In a Corridor");
+                break;
+            case 3:
+                direction = junction(robot);
+                System.out.println("At a Junction");
+                break;
+            case 4:
+                direction = junction(robot);
+                System.out.println("At Crossroads");
+                // direction = crossroads(robot);
+                break;
+            default:
+                System.out.println("The robot is trapped.");
+                direction = IRobot.AHEAD;
+        }
 
-		
-		System.out.print("Walls:"walls);
-		System.out.println(walls);
-          
-     }
+        robot.face(direction);
+
+    }
+
+
 }
