@@ -71,7 +71,7 @@ class RobotData {
 
 }
 
-public class Explorer {
+public class Ex1 {
     private int pollRun = 0; // Incremented after each pass
     private RobotData robotData; // Data store for junctions
 
