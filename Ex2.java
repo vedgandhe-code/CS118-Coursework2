@@ -29,6 +29,7 @@ class RobotData {
     public void decrementJunctionCounter() {
         junctionCounter--;
     }
+    
     public void printJunction(IRobot robot, JunctionRecorder[] junctions) {
         switch (junctions[junctionCounter].getArrived()) {
             case IRobot.NORTH:
@@ -90,6 +91,18 @@ public class Ex2 {
         return count;
     }
 
+    public int pickRandomDirection(IRobot robot) {
+        int [] valid = new int[4];
+        int counter = 0;
+
+        for (int i = 0; i < 4; i++) {
+            if (robot.look(directions[i]) != IRobot.WALL) {
+                valid[counter++] = directions[i];
+            }
+        }
+        return valid[((int) (Math.random() * counter+1)) - 1];
+    }
+
     public int deadEnd(IRobot robot) {
 
         for (int i = 0; i < 4; i++) {
@@ -98,7 +111,7 @@ public class Ex2 {
             }
         }
         System.out.println("The robot is trapped at a dead end.");
-        return directions[((int) (Math.random() * (5)))-1]; 
+        return pickRandomDirection(robot);
     }
 
     public int corridor(IRobot robot) {
@@ -108,7 +121,7 @@ public class Ex2 {
                 return directions[i];
             }
         }
-        return IRobot.BEHIND;
+        return pickRandomDirection(robot);
     }
 
     public int junction(IRobot robot) {
