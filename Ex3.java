@@ -1,17 +1,35 @@
 import uk.ac.warwick.dcs.maze.logic.IRobot;
 
-import java.util.ArrayDeque;   // NEW
-import java.util.Deque;       // NEW
-
 class JunctionRecorder {
+    private int juncX;
+    private int juncY;
     private int arrived;
-
-    public JunctionRecorder(int heading) {
+    private int[] markers;
+    public JunctionRecorder(int x, int y, int heading, int[] exitData) {
+        juncX = x;
+        juncY = y;
         arrived = heading;
+        markers = exitData;
     }
 
+    public int getJuncX() {
+        return juncX; }
+
+    public int getJuncY() {
+        return juncY; }
+
     public int getArrived() {
-        return arrived;
+        return arrived; }
+
+    public int[] getMarkers() {
+        return markers; }
+
+    public int getMarker(int cardinalDirectionIndex) {
+        return markers[cardinalDirectionIndex];
+    }
+
+    public void setMarker(int cardinalDirectionIndex, int value) {
+        markers[cardinalDirectionIndex] = value;
     }
 }
 
@@ -25,33 +43,36 @@ class RobotData {
         junctionCounter = 0;
     }
 
-    public void incrementJunctionCounter() {
-        junctionCounter++;
-    }
-
-    public void decrementJunctionCounter() {
-        junctionCounter--;
-    }
-
-    public void printJunction(IRobot robot, JunctionRecorder[] junctions) {
-        switch (junctions[junctionCounter].getArrived()) {
+    private String headingName(int heading) {
+        switch (heading) {
             case IRobot.NORTH:
-                System.out.println("Junction " + junctionCounter + " created. Heading: NORTH");
-                break;
+                return "NORTH";
             case IRobot.EAST:
-                System.out.println("Junction " + junctionCounter + " created. Heading: EAST");
-                break;
+                return "EAST";
             case IRobot.SOUTH:
-                System.out.println("Junction " + junctionCounter + " created. Heading: SOUTH");
-                break;
-            case IRobot.WEST:
-                System.out.println("Junction " + junctionCounter + " created. Heading: WEST");
-                break;
+                return "SOUTH";
+            default:
+                return "WEST";
         }
     }
 
-    public int getJunctionIArrived(int I) {
-        return junctions[I].getArrived();
+    public void printJunction(int i) {
+        JunctionRecorder j = junctions[i];
+        System.out.println("Junction " + i + " created (x=" + j.getJuncX() + ", y=" + j.getJuncY() + ")" + " heading: " + headingName(j.getArrived()) + " markers: [" + j.getMarker(0) + ", " + j.getMarker(1) + ", " + j.getMarker(2) + ", " + j.getMarker(3) + "]");
+    }
+
+    public int junctionIndex(int Xcoord, int Ycoord) {
+        for (int i = 0; i < junctionCounter; i++) {
+            if (junctions[i].getJuncX() == Xcoord && junctions[i].getJuncY() == Ycoord) {
+                return i;
+            }
+        }
+        return -1;
+    }
+
+    public int addJunction(int x, int y, int heading) {
+        junctions[junctionCounter] = new JunctionRecorder(x, y, heading, new int[]{0, 0, 0, 0});
+        return junctionCounter++;
     }
 }
 
@@ -59,19 +80,13 @@ public class Ex3 {
     private int pollRun = 0;
     private RobotData robotData;
 
-    int directions[] = {IRobot.LEFT, IRobot.AHEAD, IRobot.RIGHT, IRobot.BEHIND};
-    int exits[] = new int[4];
-    private int explorerMode = 1;
-
-    // NEW: the actual cells walked through, top = current cell
-    private Deque<int[]> path = new ArrayDeque<>();
+    int[] cardinalDirections = {IRobot.NORTH, IRobot.EAST, IRobot.SOUTH, IRobot.WEST};
+    int[] directions = {IRobot.LEFT, IRobot.AHEAD, IRobot.RIGHT, IRobot.BEHIND};
 
     public void reset() {
         if (robotData != null) {
             robotData.resetJunctionCounter();
         }
-        explorerMode = 1;      // CHANGED: was "int explorerMode = 1;" (shadowed the field)
-        path.clear();          // NEW
     }
 
     public int nonwallExits(IRobot robot) {
@@ -84,14 +99,45 @@ public class Ex3 {
         return count;
     }
 
-    public int passageExits(IRobot robot) {
-        int count = 0;
+    private int oppositeHeading(int heading) {
+        switch (heading) {
+            case IRobot.NORTH:
+                return IRobot.SOUTH;
+            case IRobot.SOUTH:
+                return IRobot.NORTH;
+            case IRobot.EAST:
+                return IRobot.WEST;
+            case IRobot.WEST:
+                return IRobot.EAST;
+            default:
+                throw new IllegalArgumentException("Invalid heading: " + heading);
+        }
+    }
+
+    public int getArrivalIndex(int heading) {
         for (int i = 0; i < 4; i++) {
-            if (robot.look(directions[i]) == IRobot.PASSAGE) {
-                count++;
+            if (heading == cardinalDirections[i]) {
+                return i;
             }
         }
-        return count;
+        throw new IllegalArgumentException("Invalid heading: " + heading);
+    }
+
+    public void incrementMark(JunctionRecorder junction, int heading, int value) {
+        int index = getArrivalIndex(heading);
+        junction.setMarker(index, junction.getMarker(index) + value);
+    }
+
+    public int pickRandomDirection(IRobot robot) {
+        int [] valid = new int[4];
+        int counter = 0;
+
+        for (int i = 0; i < 4; i++) {
+            if (robot.look(directions[i]) != IRobot.WALL) {
+                valid[counter++] = directions[i];
+            }
+        }
+        return valid[((int) (Math.random() * counter+1)) - 1];
     }
 
     public int deadEnd(IRobot robot) {
@@ -100,17 +146,10 @@ public class Ex3 {
                 return directions[i];
             }
         }
-        System.out.println("The robot is trapped at a dead end.");
         return IRobot.BEHIND;
     }
 
     public int corridor(IRobot robot) {
-        // CHANGED: prefer an unexplored passage so we never walk backwards while exploring
-        for (int i = 0; i < 4; i++) {
-            if (robot.look(directions[i]) == IRobot.PASSAGE) {
-                return directions[i];
-            }
-        }
         for (int i = 0; i < 4; i++) {
             if (robot.look(directions[i]) != IRobot.WALL) {
                 return directions[i];
@@ -119,123 +158,85 @@ public class Ex3 {
         return IRobot.BEHIND;
     }
 
-    public int junction(IRobot robot) {
-        int numPassages = passageExits(robot);
-        int junctionExits = -1;
-
-        if (numPassages == 0) {
-            for (int i = 0; i < 4; i++) {
-                if (robot.look(directions[i]) != IRobot.WALL) {
-                    junctionExits++;
-                    exits[junctionExits] = directions[i];
-                }
-            }
-            return exits[(int) (Math.random() * (junctionExits + 1))];
-        }
-
-        for (int i = 0; i < 4; i++) {
-            if (robot.look(directions[i]) == IRobot.PASSAGE) {
-                junctionExits++;
-                exits[junctionExits] = directions[i];
-            }
-        }
-        return exits[(int) (Math.random() * (junctionExits + 1))];
-    }
-
-    public int beenbeforeExits(IRobot robot) {
+    public int findMinMarkRoute(IRobot robot, JunctionRecorder junction) {
+        int originalHeading = robot.getHeading();
+        int[] candidates = new int[4];
         int count = 0;
+        int minMark = 5;
+
         for (int i = 0; i < 4; i++) {
-            if (robot.look(directions[i]) == IRobot.BEENBEFORE) {
-                count++;
+            robot.setHeading(cardinalDirections[i]);
+            if (robot.look(IRobot.AHEAD) == IRobot.WALL) {
+                continue;
+            }
+            int mark = junction.getMarker(i);
+            if (mark < minMark) {
+                minMark = mark;
+                count = 0;
+            }
+            if (mark == minMark) {
+                candidates[count++] = cardinalDirections[i];
             }
         }
-        return count;
+
+        robot.setHeading(originalHeading);
+        return candidates[(int) (Math.random() * count)];
     }
 
-    public int exploreControl(IRobot robot) {
-        // NEW: nothing unexplored here (e.g. we looped back) -> backtrack
-        if (passageExits(robot) == 0) {
-            explorerMode = 0;
-            return backtrackControl(robot);
+    public int junctionControl(IRobot robot) {
+        int x = robot.getLocation().x;
+        int y = robot.getLocation().y;
+        int entryHeading = oppositeHeading(robot.getHeading());
+
+        int junctionindex = robotData.junctionIndex(x, y);
+        boolean visitedBefore = (junctionindex != -1);
+
+        if (visitedBefore == false) {
+            junctionindex = robotData.addJunction(x, y, robot.getHeading());
+        }
+        JunctionRecorder junction = robotData.junctions[junctionindex];
+
+        int entryMark = junction.getMarker(getArrivalIndex(entryHeading));
+        incrementMark(junction, entryHeading, 1);
+
+        int chosen;
+        if (visitedBefore && entryMark == 0) {
+            chosen = entryHeading;
+        } else {
+            chosen = findMinMarkRoute(robot, junction);
         }
 
-        int robotX = robot.getLocation().x;
-        int robotY = robot.getLocation().y;
-        int robotHeading = robot.getHeading();
+        incrementMark(junction, chosen, 1);
 
-        switch (nonwallExits(robot)) {
-            case 1:
-                explorerMode = 0;
-                return deadEnd(robot);
-            case 2:
-                return corridor(robot);
-            case 3:
-            case 4:
-                if (beenbeforeExits(robot) == 1) {
-                    robotData.junctions[robotData.junctionCounter] = new JunctionRecorder(robotHeading);
-                    robotData.printJunction(robot, robotData.junctions);
-                    robotData.incrementJunctionCounter();
-                }
-                return junction(robot);
-            default:
-                System.out.println("The robot is trapped.");
+        if (visitedBefore == false) {
+            robotData.printJunction(junctionindex);
         }
-        return deadEnd(robot);
-    }
-
-    public int backtrackControl(IRobot robot) {
-        // Found an unexplored passage on the way back -> resume exploring
-        if (passageExits(robot) != 0) {
-            explorerMode = 1;
-            return junction(robot);
-        }
-
-        // CHANGED: retrace the real path instead of the junction counter / arrival heading
-        if (path.size() > 1) {
-            path.pop();                 // remove current cell
-            int[] prev = path.peek();
-            int x = robot.getLocation().x;
-            int y = robot.getLocation().y;
-            if (prev[0] > x)      robot.setHeading(IRobot.EAST);
-            else if (prev[0] < x) robot.setHeading(IRobot.WEST);
-            else if (prev[1] > y) robot.setHeading(IRobot.SOUTH);
-            else                  robot.setHeading(IRobot.NORTH);
-            return IRobot.AHEAD;
-        }
-
-        // Fully explored and back at the start — nothing left to do
-        for (int i = 0; i < 4; i++) {
-            if (robot.look(directions[i]) != IRobot.WALL) {
-                return directions[i];
-            }
-        }
-        return IRobot.BEHIND;
+        return chosen;
     }
 
     public void controlRobot(IRobot robot) {
+
         if ((robot.getRuns() == 0) && (pollRun == 0)) {
             robotData = new RobotData();
-            explorerMode = 1;
-            path.clear();               // NEW
         }
 
-        // NEW: keep the path stack in step with the robot's actual position
-        int x = robot.getLocation().x;
-        int y = robot.getLocation().y;
-        if (path.isEmpty()) {
-            path.push(new int[]{x, y});
-        } else if (path.peek()[0] != x || path.peek()[1] != y) {
-            path.push(new int[]{x, y});
+        switch (nonwallExits(robot)) {
+            case 1:
+                robot.face(deadEnd(robot));
+                break;
+            case 2:
+                robot.face(corridor(robot));
+                break;
+            case 3:
+            case 4:
+                robot.setHeading(junctionControl(robot));
+                break;
+            default:
+                System.out.println("The robot is trapped.");
+                robot.face(pickRandomDirection(robot));
         }
 
-        int direction;
-        if (explorerMode == 1) {
-            direction = exploreControl(robot);
-        } else {
-            direction = backtrackControl(robot);
-        }
-
-        robot.face(direction);
         pollRun++;
     }
+
 }
