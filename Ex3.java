@@ -5,6 +5,7 @@ class JunctionRecorder {
     private int juncY;
     private int arrived;
     private int[] markers;
+    
     public JunctionRecorder(int x, int y, int heading, int[] exitData) {
         juncX = x;
         juncY = y;
@@ -13,16 +14,20 @@ class JunctionRecorder {
     }
 
     public int getJuncX() {
-        return juncX; }
+        return juncX;
+    }
 
     public int getJuncY() {
-        return juncY; }
+        return juncY;
+    }
 
     public int getArrived() {
-        return arrived; }
+        return arrived;
+    }
 
     public int[] getMarkers() {
-        return markers; }
+        return markers;
+    }
 
     public int getMarker(int cardinalDirectionIndex) {
         return markers[cardinalDirectionIndex];
@@ -31,16 +36,21 @@ class JunctionRecorder {
     public void setMarker(int cardinalDirectionIndex, int value) {
         markers[cardinalDirectionIndex] = value;
     }
+
 }
 
 class RobotData {
 
     private static int maxJunctions = 100000;
-    public static int junctionCounter = 0;
+    private static int junctionCounter = 0;
     public JunctionRecorder[] junctions = new JunctionRecorder[maxJunctions];
 
     public void resetJunctionCounter() {
         junctionCounter = 0;
+    }
+
+    public int getJunctionCounter() {
+        return junctionCounter;
     }
 
     private String headingName(int heading) {
@@ -79,7 +89,6 @@ class RobotData {
 public class Ex3 {
     private int pollRun = 0;
     private RobotData robotData;
-
     int[] cardinalDirections = {IRobot.NORTH, IRobot.EAST, IRobot.SOUTH, IRobot.WEST};
     int[] directions = {IRobot.LEFT, IRobot.AHEAD, IRobot.RIGHT, IRobot.BEHIND};
 
@@ -184,38 +193,36 @@ public class Ex3 {
     }
 
     public int junctionControl(IRobot robot) {
-        int x = robot.getLocation().x;
-        int y = robot.getLocation().y;
+        int robotX = robot.getLocation().x;
+        int robotY = robot.getLocation().y;
         int entryHeading = oppositeHeading(robot.getHeading());
-
-        int junctionindex = robotData.junctionIndex(x, y);
+        int junctionindex = robotData.junctionIndex(robotX, robotY);
         boolean visitedBefore = (junctionindex != -1);
 
         if (visitedBefore == false) {
-            junctionindex = robotData.addJunction(x, y, robot.getHeading());
+            junctionindex = robotData.addJunction(robotX, robotY, robot.getHeading());
         }
-        JunctionRecorder junction = robotData.junctions[junctionindex];
 
+        JunctionRecorder junction = robotData.junctions[junctionindex];
         int entryMark = junction.getMarker(getArrivalIndex(entryHeading));
         incrementMark(junction, entryHeading, 1);
 
-        int chosen;
+        int exit;
         if (visitedBefore && entryMark == 0) {
-            chosen = entryHeading;
+            exit = entryHeading;
         } else {
-            chosen = findMinMarkRoute(robot, junction);
+            exit = findMinMarkRoute(robot, junction);
         }
 
-        incrementMark(junction, chosen, 1);
+        incrementMark(junction, exit, 1);
 
         if (visitedBefore == false) {
             robotData.printJunction(junctionindex);
         }
-        return chosen;
+        return exit;
     }
 
     public void controlRobot(IRobot robot) {
-
         if ((robot.getRuns() == 0) && (pollRun == 0)) {
             robotData = new RobotData();
         }
