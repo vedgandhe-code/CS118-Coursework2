@@ -5,15 +5,16 @@ CS118/Coursework2/Ex3.java
 Ved Gandhe u5771782
 
 Preamble:
-Ex1 and Ex2 could not solve loopy mazes because they only record a junction the first time the robot walks into it from an unvisited cell,
-and backtrack using that stored arrival heading. In a loop the robot can come back to a junction through a different exit,
-so the stored heading is not always the way back. The robot also only knows which squares it has visited, not which exits it has used.
+Ex1 and Ex2 could not solve loopy mazes because they only record a junction the first time the robot walks into it from an unvisited cell, and backtrack using that stored arrival heading.
+In a loop the robot can come back to a junction through a different exit, so the stored heading is not always the way back.
+The robot also only knows which squares it has visited, not which exits it has used.
 With no dead ends to make it backtrack, it picks a random direction and can go round the same loop forever.
 
 Ex3 fixes this by using Tremaux's algorithm. This works by giving every exit of every junction a marker which counts how many times it has been used.
 Each junction is stored once and found again by its coordinates, so returning by another route updates the same record.
-At a junction the robot marks the exit it came in by. If the junction was visited before and that exit was unmarked, it has found a loop,
-so it goes back out the same way. Otherwise it picks randomly between the exits with the lowest marker, so unused exits are chosen first.
+At a junction the robot marks the exit it came in by.
+If the junction was visited before and that exit was unmarked, it has found a loop, so it goes back out the same way.
+Otherwise it picks randomly between the exits with the lowest marker, so unused exits are chosen first.
 It then marks the exit it leaves by. Tremaux's algorithm is always able to find a solution to a loopy maze.
 Each junction stores its coordinates and four markers again, and is found by a search, because the stack from Ex2 cannot work with loops.
 */
